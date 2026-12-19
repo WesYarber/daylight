@@ -1,0 +1,15 @@
+node_modules/
+client/node_modules/
+client/dist/
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/uploads/
+go2rtc/go2rtc.yaml
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+.DS_Store
+*.log
+scrypted-login.json

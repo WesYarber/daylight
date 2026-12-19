@@ -1,0 +1,18 @@
+# Example go2rtc configuration for optional RTSP camera streams.
+# Copy to go2rtc/go2rtc.yaml and replace with your local camera stream URLs.
+
+api:
+  listen: ":1985"
+  origin: "*"
+
+rtsp:
+  listen: ":8555"
+
+webrtc:
+  listen: ":8556"
+
+streams:
+  front_door:
+    - rtsp://192.168.1.50:554/stream1
+  back_porch:
+    - rtsp://192.168.1.51:554/stream1

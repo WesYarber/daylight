@@ -1,0 +1,215 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --canvas-bg: #ffffff;
+  --sidebar-bg: #ebf4fa;
+  --sidebar-active: #ffffff;
+  --sidebar-border: #dcebf5;
+  --sidebar-monogram: #638096;
+  --surface-bg: #ffffff;
+  --surface-subtle: #f8fafc;
+  --control-bg: #f1f5f9;
+  --control-hover: #e2e8f0;
+  --border-color: #eef2f6;
+  --ink-primary: #1e293b;
+  --ink-secondary: #475569;
+  --ink-muted: #94a3b8;
+  --today-coral: #e76553;
+  --fab-blue: #1677b3;
+  --dinner-bg: #fbc390;
+  --dinner-text: #5b2e0a;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  height: var(--app-height, 100%);
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background: var(--canvas-bg);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Full-bleed shell for iOS / iPadOS standalone home-screen mode (avoids 100dvh bottom-bar bug) */
+.pwa-safe-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: var(--app-height, 100%);
+}
+
+.pwa-overlay-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: var(--app-height, 100%);
+}
+
+.pwa-sidebar-safe {
+  padding-top: calc(0.875rem + env(safe-area-inset-top));
+  padding-bottom: calc(0.875rem + env(safe-area-inset-bottom));
+  padding-left: env(safe-area-inset-left);
+}
+
+.pwa-header-safe {
+  padding-top: calc(0.875rem + env(safe-area-inset-top));
+  padding-right: calc(1.25rem + env(safe-area-inset-right));
+}
+
+html[data-solar-live='true'] .transition-colors {
+  transition-duration: 0ms !important;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Semantic Theme Utility Helpers */
+.th-canvas {
+  background-color: var(--canvas-bg);
+  color: var(--ink-primary);
+}
+.th-surface {
+  background-color: var(--surface-bg);
+  color: var(--ink-primary);
+}
+.th-subtle {
+  background-color: var(--surface-subtle);
+}
+.th-control {
+  background-color: var(--control-bg);
+  color: var(--ink-primary);
+}
+.th-control:hover {
+  background-color: var(--control-hover);
+}
+.th-border {
+  border-color: var(--border-color);
+}
+.th-ink {
+  color: var(--ink-primary);
+}
+.th-ink-secondary {
+  color: var(--ink-secondary);
+}
+.th-ink-muted {
+  color: var(--ink-muted);
+}
+
+.th-input {
+  background-color: var(--surface-bg);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-color);
+}
+.th-input::placeholder {
+  color: var(--ink-muted);
+}
+
+/* Custom Solar Range Slider */
+input[type='range'].solar-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+input[type='range'].solar-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #f59e0b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  cursor: grab;
+  transition: transform 0.15s ease;
+}
+input[type='range'].solar-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.12);
+}
+
+/* Auto-hide scrollbars when idle; subtly reveal only while actively scrolling */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.is-scrolling {
+  scrollbar-color: rgba(148, 163, 184, 0.42) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+.is-scrolling::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.42);
+}
+.is-scrolling::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.65);
+}
+
+@keyframes kenburns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-1%, -0.6%, 0);
+  }
+}
+
+.animate-kenburns {
+  animation: kenburns 24s ease-in-out infinite alternate;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.25s ease-out;
+}
+
+/* ==================== OLDER iOS 12-14 SAFARI FALLBACKS ==================== */
+/* Strictly scoped to .no-aspect-ratio / .no-flex-gap so modern browsers are 100% untouched */
+.no-aspect-ratio .aspect-video {
+  min-height: 175px;
+}
+
+.no-flex-gap .flex.gap-1 > * + * { margin-left: 0.25rem; }
+.no-flex-gap .flex.gap-1\.5 > * + * { margin-left: 0.375rem; }
+.no-flex-gap .flex.gap-2 > * + * { margin-left: 0.5rem; }
+.no-flex-gap .flex.gap-2\.5 > * + * { margin-left: 0.625rem; }
+.no-flex-gap .flex.gap-3 > * + * { margin-left: 0.75rem; }
+.no-flex-gap .flex.gap-3\.5 > * + * { margin-left: 0.875rem; }
+.no-flex-gap .flex.gap-4 > * + * { margin-left: 1rem; }
+.no-flex-gap .flex.flex-col.gap-1 > * + * { margin-left: 0; margin-top: 0.25rem; }
+.no-flex-gap .flex.flex-col.gap-1\.5 > * + * { margin-left: 0; margin-top: 0.375rem; }
+.no-flex-gap .flex.flex-col.gap-2 > * + * { margin-left: 0; margin-top: 0.5rem; }
+.no-flex-gap .flex.flex-col.gap-2\.5 > * + * { margin-left: 0; margin-top: 0.625rem; }
+.no-flex-gap .flex.flex-col.gap-3 > * + * { margin-left: 0; margin-top: 0.75rem; }
+.no-flex-gap .flex.flex-col.gap-4 > * + * { margin-left: 0; margin-top: 1rem; }

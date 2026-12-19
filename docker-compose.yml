@@ -1,0 +1,29 @@
+services:
+  daylight:
+    build: .
+    container_name: daylight
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3001}:3001"
+    environment:
+      - TZ=${TZ:-UTC}
+      - PORT=3001
+      - DATA_DIR=/app/data
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Optional: start with `docker compose --profile cameras up -d`
+  go2rtc:
+    image: alexxit/go2rtc:latest
+    container_name: daylight-go2rtc
+    profiles: ["cameras"]
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./go2rtc/go2rtc.yaml:/config/go2rtc.yaml
