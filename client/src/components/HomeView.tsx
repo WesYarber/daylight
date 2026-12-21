@@ -33,6 +33,7 @@ import { HomeDeviceIcon } from './home/HomeIcons';
 import { ThermostatDialCard } from './home/ThermostatDialCard';
 import { VacuumCard } from './home/VacuumCard';
 import { EvChargerCard } from './home/EvChargerCard';
+import { CompactTile, evModel, thermostatModel, vacuumModel } from './home/CompactTile';
 import { InlineBrightnessBar, LightDetailModal, LightingQuickBar } from './home/LightControls';
 import { AddControlsModal, TileInspectorModal } from './home/HomeCustomizeModals';
 
@@ -54,22 +55,36 @@ function defaultColSpan(e: HomeEntity, meta?: HomeControlMeta): number {
   return 3;
 }
 
-function minColSpanFor(e: HomeEntity): number {
-  if (e.domain === 'climate' || e.domain === 'vacuum' || e.domain === 'ev_charger') return 4;
+// Tiles snap to a grid of rows as well as columns, so small tiles can stack
+// beside a tall one instead of leaving a hole next to it.
+const ROW_PX = 64;
+const GAP_PX = 16;
+const MIN_COLS = 2;
+const MAX_ROWS = 10;
+const rowsToPx = (rows: number) => rows * ROW_PX + (rows - 1) * GAP_PX;
+
+function defaultRowSpan(e: HomeEntity, meta?: HomeControlMeta): number {
+  if (meta?.rowSpan) return meta.rowSpan;
+  if (meta?.height) {
+    return Math.max(1, Math.min(MAX_ROWS, Math.round((meta.height + GAP_PX) / (ROW_PX + GAP_PX))));
+  }
+  if (e.domain === 'climate' || e.domain === 'vacuum') return 6;
+  if (e.domain === 'ev_charger') return e.ev_kind === 'vehicle' ? 3 : 4;
   return 2;
 }
 
-function minHeightFor(e: HomeEntity): number {
-  if (e.domain === 'climate') return 360;
-  if (e.domain === 'vacuum') return 260;
-  if (e.domain === 'ev_charger') return 210;
-  return 120;
+/** Below these sizes a rich card switches to its compact gauge form. */
+function needsCompact(e: HomeEntity, w: number, h: number): boolean {
+  if (e.domain === 'climate') return h < 360 || w < 300;
+  if (e.domain === 'vacuum') return h < 300 || w < 300;
+  if (e.domain === 'ev_charger') return e.ev_kind === 'vehicle' ? h < 190 || w < 270 : h < 200 || w < 300;
+  return false;
 }
 
 interface ResizeDraft {
   entityId: string;
   colSpan: number;
-  height: number | null;
+  rowSpan: number;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -93,6 +108,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [gridCols, setGridCols] = useState<number>(12);
+  const [gridWidth, setGridWidth] = useState<number>(1000);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Edit & modal states
   const [editing, setEditing] = useState(false);
@@ -145,6 +162,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   useEffect(() => {
     const updateCols = () => {
       const w = gridRef.current?.clientWidth || window.innerWidth;
+      setGridWidth(w);
       if (w < 640) setGridCols(2);
       else if (w < 920) setGridCols(6);
       else setGridCols(12);
@@ -392,14 +410,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
     if (!cardEl) return;
     const gridWidth = gridRef.current?.clientWidth || cardEl.parentElement?.clientWidth || 1000;
     const colWidth = gridWidth / 12;
-    const startRect = cardEl.getBoundingClientRect();
     const curMeta = layoutRef.current.meta[e.entity_id];
     const origCols = defaultColSpan(e, curMeta);
-    const origH = curMeta?.height ?? Math.round(startRect.height);
-    const minCols = minColSpanFor(e);
-    const minH = minHeightFor(e);
+    const origRows = defaultRowSpan(e, curMeta);
 
-    const initial: ResizeDraft = { entityId: e.entity_id, colSpan: origCols, height: origH };
+    const initial: ResizeDraft = { entityId: e.entity_id, colSpan: origCols, rowSpan: origRows };
     resizeDraftRef.current = initial;
     setResizeDraft(initial);
 
@@ -407,9 +422,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const dx = cx - startX;
       const dy = cy - startY;
       const rawCols = origCols + Math.round(dx / Math.max(40, colWidth));
-      const nextCols = Math.max(minCols, Math.min(12, rawCols));
-      const nextH = Math.max(minH, Math.min(760, Math.round((origH + dy) / 10) * 10));
-      const next: ResizeDraft = { entityId: e.entity_id, colSpan: nextCols, height: nextH };
+      const nextCols = Math.max(MIN_COLS, Math.min(12, rawCols));
+      const nextRows = Math.max(1, Math.min(MAX_ROWS, origRows + Math.round(dy / (ROW_PX + GAP_PX))));
+      const next: ResizeDraft = { entityId: e.entity_id, colSpan: nextCols, rowSpan: nextRows };
       resizeDraftRef.current = next;
       setResizeDraft(next);
     };
@@ -438,9 +453,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
         const updated: HomeControlMeta = {
           ...prevMeta,
           colSpan: final.colSpan,
-          ...(final.height != null ? { height: final.height } : {})
+          rowSpan: final.rowSpan
         };
         delete updated.size;
+        delete updated.height;
         persistConfig(undefined, {
           ...prevLayout,
           meta: { ...prevLayout.meta, [final.entityId]: updated }
@@ -461,6 +477,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const nextMeta = { ...prevMeta };
     delete nextMeta.colSpan;
     delete nextMeta.height;
+    delete nextMeta.rowSpan;
     delete nextMeta.size;
     const allMeta = { ...layout.meta };
     if (Object.keys(nextMeta).length === 0) delete allMeta[entityId];
@@ -675,9 +692,41 @@ export const HomeView: React.FC<HomeViewProps> = ({
     ? entities.find((e) => e.entity_id === lightDetailId) || null
     : null;
 
-  const renderEditChrome = (e: HomeEntity, siblingList: HomeEntity[]) => {
+  const renderEditChrome = (e: HomeEntity, siblingList: HomeEntity[], compact = false) => {
     if (!editing) return null;
     const idx = siblingList.findIndex((x) => x.entity_id === e.entity_id);
+    if (compact) {
+      // Small tiles get a floating icon-only toolbar so it doesn't eat their content.
+      const btn = 'w-6 h-6 rounded-md flex items-center justify-center cursor-pointer disabled:opacity-30';
+      return (
+        <div
+          className="absolute top-1.5 left-1.5 right-1.5 z-20 flex items-center justify-between gap-1 px-1 py-0.5 rounded-xl"
+          style={{
+            backgroundColor: isDark ? 'rgba(15,23,42,0.82)' : 'rgba(255,255,255,0.9)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)'
+          }}
+          onClick={(ev) => ev.stopPropagation()}
+        >
+          <div className="flex items-center gap-0.5 th-ink-secondary">
+            <button type="button" disabled={idx <= 0} onClick={() => moveEntityRelative(e.entity_id, siblingList, -1)} className={btn} title="Move earlier">
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
+            <button type="button" disabled={idx < 0 || idx >= siblingList.length - 1} onClick={() => moveEntityRelative(e.entity_id, siblingList, 1)} className={btn} title="Move later">
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="flex items-center gap-0.5 th-ink-secondary">
+            <button type="button" onClick={() => setInspectingId(e.entity_id)} className={btn} title="Edit icon, name & options">
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+            <button type="button" onClick={() => hideEntity(e.entity_id)} className={`${btn} hover:text-amber-500`} title="Hide from Home tab">
+              <EyeOff className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div
         className="flex items-center justify-between gap-1.5 pb-2.5 mb-1 border-b shrink-0"
@@ -743,14 +792,51 @@ export const HomeView: React.FC<HomeViewProps> = ({
           ? 2
           : 1
         : gridCols === 6
-          ? Math.max(2, Math.min(6, Math.round(rawCols / 2)))
+          ? Math.max(1, Math.min(6, Math.round(rawCols / 2)))
           : rawCols;
-    const customHeight = isResizingThis ? resizeDraft.height : (meta?.height ?? null);
+    const rows = isResizingThis ? resizeDraft.rowSpan : defaultRowSpan(e, meta);
+    const colW = (gridWidth - (gridCols - 1) * GAP_PX) / gridCols;
+    const box = { w: Math.round(effectiveCols * colW + (effectiveCols - 1) * GAP_PX), h: rowsToPx(rows) };
+    const compact = needsCompact(e, box.w, box.h);
     const isDragOver = dragOverId === e.entity_id && draggedId !== e.entity_id;
 
-    const chrome = renderEditChrome(e, siblingList);
+    const smallChrome = compact || box.w < 280 || box.h < 150;
+    const chrome = renderEditChrome(e, siblingList, smallChrome);
 
-    const cardBody = (() => {
+    const cardBody = compact ? (
+      <CompactTile
+        entityId={e.entity_id}
+        model={
+          e.domain === 'climate'
+            ? thermostatModel(e, meta)
+            : e.domain === 'vacuum'
+              ? vacuumModel(e, meta, call)
+              : evModel(e, meta)
+        }
+        box={box}
+        isDark={isDark}
+        available={e.available}
+        editing={editing}
+        editChrome={chrome}
+        busy={busy === e.entity_id}
+        onOpen={() => setExpandedId(e.entity_id)}
+      />
+    ) : (
+      renderFullBody(e, meta, chrome, box)
+    );
+
+    return renderShell(e, effectiveCols, rows, isResizingThis, isDragOver, cardBody);
+  };
+
+  const renderFullBody = (
+    e: HomeEntity,
+    meta: HomeControlMeta | undefined,
+    chrome: React.ReactNode,
+    box: { w: number; h: number }
+  ) => {
+    const mini = box.h < 110;
+    const roomy = box.h >= 180;
+    {
       if (e.domain === 'climate') {
         return (
           <ThermostatDialCard
@@ -791,6 +877,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             isDark={isDark}
             editing={editing}
             editChrome={chrome}
+            box={box}
           />
         );
       }
@@ -845,11 +932,49 @@ export const HomeView: React.FC<HomeViewProps> = ({
       }
 
       const isArmed = armed === e.entity_id;
+      const tileShadow = isDark ? '0 8px 24px -12px rgba(0,0,0,0.45)' : '0 6px 20px -12px rgba(15,23,42,0.1)';
+
+      if (mini) {
+        // One-row tile: icon, name and state side by side.
+        return (
+          <div
+            data-entity={e.entity_id}
+            className={`relative h-full rounded-[20px] border px-3 flex items-center gap-3 select-none transition-all ${
+              e.available ? (editing ? '' : 'cursor-pointer active:scale-[0.98]') : 'opacity-50'
+            } ${editing ? 'ring-1 ring-sky-400/40' : ''} ${isArmed ? 'ring-2 ring-amber-500' : ''}`}
+            style={{ backgroundColor: tileBg, borderColor: isArmed ? '#f59e0b' : tileBorder, boxShadow: tileShadow }}
+            onClick={() => tap(e)}
+          >
+            {chrome}
+            <span
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all"
+              style={{ backgroundColor: iconBg, color: iconColor, boxShadow: iconShadow }}
+            >
+              <HomeDeviceIcon iconKey={iconKey} state={e.state} active={on} className="w-5 h-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-semibold th-ink truncate" title={e.name}>
+                {getDisplayName(e, meta)}
+              </div>
+              {isArmed ? (
+                <div className="text-[11.5px] font-bold text-amber-500 animate-pulse truncate">
+                  Tap again to {e.state === 'open' || e.state === 'opening' ? 'close' : 'open'}
+                </div>
+              ) : (
+                <div className="text-[11.5px] th-ink-muted truncate">{prettyEntityState(e)}</div>
+              )}
+            </div>
+            {busy === e.entity_id && (
+              <span className="w-3.5 h-3.5 rounded-full border-2 border-sky-500 border-t-transparent animate-spin shrink-0" />
+            )}
+          </div>
+        );
+      }
 
       return (
         <div
           data-entity={e.entity_id}
-          className={`relative h-full rounded-[24px] border p-4 flex flex-col justify-between gap-3 select-none transition-all ${
+          className={`relative h-full rounded-[24px] border p-4 flex flex-col justify-between gap-3 select-none transition-all overflow-hidden ${
             e.available ? (editing ? '' : 'cursor-pointer active:scale-[0.98]') : 'opacity-50'
           } ${editing ? 'ring-1 ring-sky-400/40' : ''} ${isArmed ? 'ring-2 ring-amber-500' : ''}`}
           style={{
@@ -909,7 +1034,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             )}
           </div>
 
-          {e.domain === 'light' && e.dimmable && e.state === 'on' && !editing && (
+          {e.domain === 'light' && e.dimmable && e.state === 'on' && !editing && roomy && (
             <InlineBrightnessBar
               value={e.brightness_pct ?? 100}
               accentRgb={lightRgb}
@@ -918,7 +1043,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             />
           )}
 
-          {e.domain === 'fan' && e.state === 'on' && e.percentage != null && !editing && (
+          {e.domain === 'fan' && e.state === 'on' && e.percentage != null && !editing && roomy && (
             <InlineBrightnessBar
               value={e.percentage}
               accentRgb={[56, 189, 248]}
@@ -927,7 +1052,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             />
           )}
 
-          {e.domain === 'media_player' && e.available && e.state !== 'off' && !editing && (
+          {e.domain === 'media_player' && e.available && e.state !== 'off' && !editing && roomy && (
             <div className="flex gap-1.5" onClick={(ev) => ev.stopPropagation()}>
               <button
                 type="button"
@@ -948,7 +1073,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           )}
 
-          {e.domain === 'alarm_control_panel' && e.available && !editing && (
+          {e.domain === 'alarm_control_panel' && e.available && !editing && roomy && (
             <div className="flex gap-2" onClick={(ev) => ev.stopPropagation()}>
               <button
                 type="button"
@@ -968,8 +1093,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
           )}
         </div>
       );
-    })();
+    }
+  };
 
+  const renderShell = (
+    e: HomeEntity,
+    effectiveCols: number,
+    rows: number,
+    isResizingThis: boolean,
+    isDragOver: boolean,
+    cardBody: React.ReactNode
+  ) => {
     return (
       <div
         key={e.entity_id}
@@ -996,15 +1130,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
         }`}
         style={{
           gridColumn: `span ${effectiveCols} / span ${effectiveCols}`,
-          height: customHeight != null ? `${customHeight}px` : undefined
+          gridRow: `span ${rows} / span ${rows}`
         }}
       >
         {cardBody}
 
         {/* Live Size Badge while Corner-Resizing */}
-        {isResizingThis && (
+        {isResizingThis && resizeDraft && (
           <div className="absolute bottom-3 left-3 z-30 px-2.5 py-0.5 rounded-full bg-slate-900/90 text-white text-[11px] font-semibold tabular-nums pointer-events-none shadow-lg">
-            {Math.round((resizeDraft.colSpan / 12) * 100)}% wide · {resizeDraft.height}px
+            {resizeDraft.colSpan} × {resizeDraft.rowSpan}
           </div>
         )}
 
@@ -1055,8 +1189,43 @@ export const HomeView: React.FC<HomeViewProps> = ({
     );
   };
 
+  const gridStyle: React.CSSProperties = {
+    gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`,
+    gridAutoRows: `${ROW_PX}px`,
+    gridAutoFlow: 'row dense'
+  };
+
+  const expandedEntity = expandedId ? entities.find((x) => x.entity_id === expandedId) : undefined;
+  const expandedBox = expandedEntity
+    ? {
+        w: Math.min(560, Math.round(window.innerWidth * 0.92)),
+        h:
+          expandedEntity.domain === 'climate'
+            ? 520
+            : expandedEntity.domain === 'vacuum'
+              ? 600
+              : expandedEntity.ev_kind === 'vehicle'
+                ? 230
+                : 320
+      }
+    : null;
+
   return (
     <div className="flex-1 overflow-y-auto p-5 space-y-5" style={{ backgroundColor: 'var(--canvas-bg)' }}>
+      {expandedEntity && expandedBox && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(2,6,23,0.55)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}
+          onClick={() => setExpandedId(null)}
+        >
+          <div
+            style={{ width: expandedBox.w, height: Math.min(expandedBox.h, window.innerHeight - 32) }}
+            onClick={(ev) => ev.stopPropagation()}
+          >
+            {renderFullBody(expandedEntity, layout.meta[expandedEntity.entity_id], null, expandedBox)}
+          </div>
+        </div>
+      )}
       {/* Top Status & Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -1269,8 +1438,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     {roomName}
                   </div>
                   <div
-                    className="grid gap-4 items-start"
-                    style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
+                    className="grid gap-4"
+                    style={gridStyle}
                   >
                     {items.map((e) => renderCard(e, items))}
                   </div>
@@ -1279,8 +1448,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           ) : (
             <div
-              className="grid gap-4 items-start"
-              style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
+              className="grid gap-4"
+              style={gridStyle}
             >
               {visibleTopLevel.map((e) => renderCard(e, visibleTopLevel))}
             </div>

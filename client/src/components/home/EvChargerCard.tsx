@@ -9,9 +9,11 @@ export interface EvChargerCardProps {
   isDark: boolean;
   editing?: boolean;
   editChrome?: React.ReactNode;
+  /** Pixel size on the grid; short charger tiles drop the metric pills. */
+  box?: { w: number; h: number };
 }
 
-const WALL_CONNECTOR_STATUS: Record<string, string> = {
+export const WALL_CONNECTOR_STATUS: Record<string, string> = {
   not_connected: 'Unplugged',
   connected: 'Plugged In',
   ready: 'Plugged In · Ready',
@@ -77,8 +79,10 @@ export const EvChargerCard: React.FC<EvChargerCardProps> = ({
   meta,
   isDark,
   editing,
-  editChrome
+  editChrome,
+  box
 }) => {
+  const showPills = !box || box.h >= (editing ? 300 : 270);
   const title = getDisplayName(e, meta);
   const isVehicle = e.ev_kind === 'vehicle';
   const charging = Boolean(e.charging || e.state === 'charging');
@@ -184,11 +188,6 @@ export const EvChargerCard: React.FC<EvChargerCardProps> = ({
               <span className="text-[38px] font-light leading-none th-ink tabular-nums">
                 {e.battery_level}%
               </span>
-              {e.range_miles != null && (
-                <span className="text-[13.5px] font-medium th-ink-muted tabular-nums">
-                  {e.range_miles} {e.range_unit || 'mi'}
-                </span>
-              )}
             </div>
             {e.charge_limit != null && (
               <span className="text-[11.5px] font-semibold th-ink-muted">
@@ -281,6 +280,7 @@ export const EvChargerCard: React.FC<EvChargerCardProps> = ({
           </div>
 
           {/* Clean Metric Pills */}
+          {showPills && (
           <div className="grid grid-cols-3 gap-2">
             <div
               className="rounded-2xl px-3 py-2 border"
@@ -332,6 +332,7 @@ export const EvChargerCard: React.FC<EvChargerCardProps> = ({
               <div className="text-[10.5px] th-ink-muted">Temp</div>
             </div>
           </div>
+          )}
         </div>
       )}
     </div>

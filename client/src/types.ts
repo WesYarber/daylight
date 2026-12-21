@@ -263,6 +263,9 @@ export interface HomeControlMeta {
   hidden?: boolean;
   size?: 'sm' | 'wide';
   colSpan?: number;
+  /** Height in grid rows (64px each, 16px gaps). */
+  rowSpan?: number;
+  /** Legacy pixel height; converted to rows when present. */
   height?: number;
   mapRotation?: 0 | 90 | 180 | 270;
   mapZoom?: number;

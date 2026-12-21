@@ -85,6 +85,9 @@ export function sanitizeHomeLayout(raw) {
       if (typeof entry.colSpan === 'number' && Number.isFinite(entry.colSpan)) {
         clean.colSpan = Math.max(2, Math.min(12, Math.round(entry.colSpan)));
       }
+      if (typeof entry.rowSpan === 'number' && Number.isFinite(entry.rowSpan)) {
+        clean.rowSpan = Math.max(1, Math.min(10, Math.round(entry.rowSpan)));
+      }
       if (typeof entry.height === 'number' && Number.isFinite(entry.height)) {
         clean.height = Math.max(110, Math.min(760, Math.round(entry.height)));
       }

@@ -206,7 +206,8 @@ test('sanitizeHomeLayout preserves valid tile metadata and drops bad entries', (
     groupByRoom: true,
     meta: {
       'cover.garage_door': { label: 'Main Garage', icon: 'garage', room: 'Garage', size: 'wide', colSpan: 6, height: 340 },
-      'switch.lamp': { asLight: true, hidden: true, icon: 'bad icon!', colSpan: 99, height: 10 },
+      'switch.lamp': { asLight: true, hidden: true, icon: 'bad icon!', colSpan: 99, height: 10, rowSpan: 0 },
+      'sensor.car': { rowSpan: 2.4 },
       'not a valid id': { label: 'Drop me' }
     }
   });
@@ -219,7 +220,8 @@ test('sanitizeHomeLayout preserves valid tile metadata and drops bad entries', (
     colSpan: 6,
     height: 340
   });
-  assert.deepEqual(clean.meta['switch.lamp'], { asLight: true, hidden: true, colSpan: 12, height: 110 });
+  assert.deepEqual(clean.meta['switch.lamp'], { asLight: true, hidden: true, colSpan: 12, rowSpan: 1, height: 110 });
+  assert.deepEqual(clean.meta['sensor.car'], { rowSpan: 2 });
   assert.equal(clean.meta['not a valid id'], undefined);
 });
 
