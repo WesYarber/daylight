@@ -2,6 +2,20 @@
 
 A self-hosted family wall calendar, smart home controller, and ambient art display built for wall-mounted tablets (iPads, Galaxy tablets), phones, and desktop browsers.
 
+![Daylight week view](docs/screenshots/calendar.png)
+
+## Screenshots
+
+| Today dashboard | Smart Home |
+|---|---|
+| ![Today dashboard](docs/screenshots/today.png) | ![Smart Home controls](docs/screenshots/home.png) |
+| **Smart Home (Midnight theme)** | **Cameras** |
+| ![Smart Home in the Midnight theme](docs/screenshots/home-dark.png) | ![Camera grid](docs/screenshots/cameras.png) |
+
+<p align="center"><img src="docs/screenshots/phone-home.png" alt="Phone companion view" width="300"></p>
+
+<sub>Screenshots use the built-in demo family and stand-in devices. Camera images are blurred.</sub>
+
 ## Features
 
 - **Family Calendar** — Week, Schedule, Day, and Month views with member color-coding, Apple iCloud CalDAV sync, iCal feed subscriptions, and natural-language **Magic Import**.

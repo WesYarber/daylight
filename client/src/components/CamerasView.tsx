@@ -380,7 +380,7 @@ export const CamerasView: React.FC = () => {
           <h2 className="font-editorial text-[26px] th-ink">Home Cameras</h2>
           <p className="text-[13px] th-ink-secondary">
             {cameras.length} {cameras.length === 1 ? 'camera' : 'cameras'} • Click any camera for
-            live video (WebRTC for Ring, HLS for Porch feeds)
+            live video
           </p>
         </div>
 

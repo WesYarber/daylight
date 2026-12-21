@@ -154,7 +154,7 @@ export const CompactTile: React.FC<{
   const textH = showStatus ? 38 : 20;
   const gaugeSize = row
     ? Math.max(36, Math.min(innerH - pad * 2, 112))
-    : Math.max(44, Math.min(box.w - pad * 2, innerH - pad * 2 - textH - 6));
+    : Math.max(44, Math.min(box.w - pad * 2, innerH - pad * 2 - textH - 6, 150));
   const actionFits = row ? box.w - gaugeSize - pad * 2 >= 150 : box.w >= 130;
   const action = !editing && available && actionFits ? model.action : undefined;
 

@@ -788,7 +788,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const rawCols = isResizingThis ? resizeDraft.colSpan : defaultColSpan(e, meta);
     const effectiveCols =
       gridCols === 2
-        ? rawCols >= 6
+        ? rawCols >= 4
           ? 2
           : 1
         : gridCols === 6
