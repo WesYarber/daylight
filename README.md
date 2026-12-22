@@ -28,6 +28,8 @@ A self-hosted family wall calendar, smart home controller, and ambient art displ
 - **One-Time Device Pairing Security** — Optional household passcode & 6-digit approval codes with 5-year revocable `HttpOnly` sessions so wall displays stay signed in without repeated logins.
 - **8 Built-In Themes + Solar Rhythm** — Includes **Solar Rhythm**, which smoothly shifts the entire interface from sunrise through sunset to obsidian night based on local daylight hours.
 
+<sub>Note: some features, such as chores and star rewards, haven't been tested as heavily because I don't use them day to day. If something seems off, please open an issue.</sub>
+
 ## Quick Start (Docker)
 
 ```bash
